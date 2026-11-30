@@ -24,6 +24,7 @@ func TestEncodeKeySpec(t *testing.T) {
 		name     string
 		keySpec  signature.KeySpec
 		expected KeySpec
+		errMsg   string
 	}{
 		{
 			name: "EC 256",
@@ -80,13 +81,37 @@ func TestEncodeKeySpec(t *testing.T) {
 				Size: 0,
 			},
 			expected: "",
+			errMsg:   "unsupported key specification: type=0, size=0 bits",
+		},
+		{
+			name:    "Unsupported RSA size",
+			keySpec: signature.KeySpec{Type: signature.KeyTypeRSA, Size: 1234},
+			errMsg:  "unsupported key specification: type=RSA, size=1234 bits",
+		},
+		{
+			name:    "Unsupported EC size",
+			keySpec: signature.KeySpec{Type: signature.KeyTypeEC, Size: 123},
+			errMsg:  "unsupported key specification: type=EC, size=123 bits",
+		},
+		{
+			name:    "Unknown key type",
+			keySpec: signature.KeySpec{Type: 99, Size: 2048},
+			errMsg:  "unsupported key specification: type=99, size=2048 bits",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if name, _ := EncodeKeySpec(tt.keySpec); name != tt.expected {
+			name, err := EncodeKeySpec(tt.keySpec)
+			if name != tt.expected {
 				t.Fatalf("unexpected keySpec name, expect: %v, got: %v", tt.expected, name)
+			}
+			if tt.errMsg == "" {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+			} else if err == nil || err.Error() != tt.errMsg {
+				t.Fatalf("expected error %q, got: %v", tt.errMsg, err)
 			}
 		})
 	}
@@ -97,6 +122,7 @@ func TestHashAlgorithmFromKeySpec(t *testing.T) {
 		name     string
 		keySpec  signature.KeySpec
 		expected HashAlgorithm
+		errMsg   string
 	}{
 		{
 			name: "EC 256",
@@ -153,13 +179,37 @@ func TestHashAlgorithmFromKeySpec(t *testing.T) {
 				Size: 0,
 			},
 			expected: "",
+			errMsg:   "unsupported key specification: type=0, size=0 bits",
+		},
+		{
+			name:    "Unsupported RSA size",
+			keySpec: signature.KeySpec{Type: signature.KeyTypeRSA, Size: 1234},
+			errMsg:  "unsupported key specification: type=RSA, size=1234 bits",
+		},
+		{
+			name:    "Unsupported EC size",
+			keySpec: signature.KeySpec{Type: signature.KeyTypeEC, Size: 123},
+			errMsg:  "unsupported key specification: type=EC, size=123 bits",
+		},
+		{
+			name:    "Unknown key type",
+			keySpec: signature.KeySpec{Type: 99, Size: 2048},
+			errMsg:  "unsupported key specification: type=99, size=2048 bits",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if name, _ := HashAlgorithmFromKeySpec(tt.keySpec); name != tt.expected {
+			name, err := HashAlgorithmFromKeySpec(tt.keySpec)
+			if name != tt.expected {
 				t.Fatalf("unexpected keySpec hash function name, expect: %v, got: %v", tt.expected, name)
+			}
+			if tt.errMsg == "" {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+			} else if err == nil || err.Error() != tt.errMsg {
+				t.Fatalf("expected error %q, got: %v", tt.errMsg, err)
 			}
 		})
 	}
@@ -252,6 +302,7 @@ func TestEncodeSigningAlgorithm(t *testing.T) {
 		name     string
 		alg      signature.Algorithm
 		expected SignatureAlgorithm
+		errMsg   string
 	}{
 		{
 			name:     "RSASSA-PSS with SHA-256",
@@ -287,12 +338,26 @@ func TestEncodeSigningAlgorithm(t *testing.T) {
 			name:     "unsupported algorithm",
 			alg:      0,
 			expected: "",
+			errMsg:   "unsupported signing algorithm: 0",
+		},
+		{
+			name:   "Unknown algorithm",
+			alg:    1234,
+			errMsg: "unsupported signing algorithm: 1234",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if name, _ := EncodeSigningAlgorithm(tt.alg); name != tt.expected {
+			name, err := EncodeSigningAlgorithm(tt.alg)
+			if name != tt.expected {
 				t.Fatalf("unexpected signing algorithm name, expect: %v, got: %v", tt.expected, name)
+			}
+			if tt.errMsg == "" {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+			} else if err == nil || err.Error() != tt.errMsg {
+				t.Fatalf("expected error %q, got: %v", tt.errMsg, err)
 			}
 		})
 	}
