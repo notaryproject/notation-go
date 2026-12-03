@@ -15,17 +15,12 @@ package pkix
 
 import (
 	"fmt"
-	"strings"
 
 	ldapv3 "github.com/go-ldap/ldap/v3"
 )
 
 // ParseDistinguishedName parses a DN name and validates Notary Project rules
 func ParseDistinguishedName(name string) (map[string]string, error) {
-	if strings.Contains(name, "=#") {
-		return nil, fmt.Errorf("unsupported distinguished name (DN) %q: notation does not support x509.subject identities containing \"=#\"", name)
-	}
-
 	attrKeyValue := make(map[string]string)
 	dn, err := ldapv3.ParseDN(name)
 	if err != nil {
