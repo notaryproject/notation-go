@@ -979,7 +979,16 @@ func TestVerifyBlob_Error(t *testing.T) {
 			t.Fatalf("VerifyBlob() with user metadata returned unexpected error: %v", err)
 		}
 	})
-}
+
+	t.Run("descriptor mismatch is not masked by user metadata mismatch", func(t *testing.T) {
+		descGenFunc := getTestDescGenFunc(false, "sha384:b8ab24dafba5cf7e4c89c562f811cf10493d4203da982d3b1345f366ca863d9c2ed323dbd0fb7ff83a80302ceffa5a62")
+		mopts := opts
+		mopts.UserMetadata = map[string]string{"buildId": "zzz"}
+		_, err = v.VerifyBlob(context.Background(), descGenFunc, []byte(testSig), mopts)
+		if err == nil || err.Error() != "integrity check failed. signature does not match the given blob" {
+			t.Fatalf("VerifyBlob() returned unexpected error: %v", err)
+		}
+	})}
 
 func TestVerificationPluginInteractions(t *testing.T) {
 	assertPluginVerification(signature.SigningSchemeX509, t)
