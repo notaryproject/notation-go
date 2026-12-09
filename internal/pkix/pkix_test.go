@@ -53,8 +53,18 @@ func TestParseDistinguishedName(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:    "unsupported DN =#",
+			name:    "literal =# in attribute value",
 			input:   "C=US,ST=California,O=Notary Project=#",
+			wantErr: false,
+		},
+		{
+			name:    "invalid ASN1 hexadecimal encoding",
+			input:   "C=US,ST=California,O=Notary Project,2.5.4.15=#zz",
+			wantErr: true,
+		},
+		{
+			name:    "truncated ASN1 value",
+			input:   "C=US,ST=California,O=Notary Project,2.5.4.15=#13034f",
 			wantErr: true,
 		},
 		{
@@ -139,5 +149,15 @@ func TestIsSubsetDN(t *testing.T) {
 				t.Errorf("IsSubsetDN() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestParseDistinguishedNameASN1(t *testing.T) {
+	dn, err := ParseDistinguishedName("C=NL,ST=Zuid-Holland,O=Technolution B.V.,1.3.6.1.4.1.311.60.2.1.3=#13024e4c,2.5.4.15=#131450726976617465204f7267616e697a6174696f6e")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dn["1.3.6.1.4.1.311.60.2.1.3"] != "NL" || dn["2.5.4.15"] != "Private Organization" {
+		t.Fatalf("unexpected decoded ASN1 attributes: %v", dn)
 	}
 }
