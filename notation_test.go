@@ -497,6 +497,28 @@ func TestExceededMaxSignatureAttempts(t *testing.T) {
 	}
 }
 
+func TestVerifyFailedWithMaxSignatureAttemptsReached(t *testing.T) {
+	// the artifact has exactly MaxSignatureAttempts signatures and all of them
+	// fail verification. The limit is reached but not exceeded, so the
+	// verification failures must be returned instead of the limit error.
+	repo := mock.NewRepository()
+	policyDocument := dummyPolicyDocument()
+	verifier := dummyVerifier{&policyDocument, mock.PluginManager{}, true, *trustpolicy.LevelStrict, false}
+	limitErr := ErrorVerificationFailed{Msg: fmt.Sprintf("signature evaluation stopped. The configured limit of %d signatures to verify per artifact exceeded", 1)}
+
+	opts := VerifyOptions{ArtifactReference: mock.SampleArtifactUri, MaxSignatureAttempts: 1}
+	_, _, err := Verify(context.Background(), &verifier, repo, opts)
+	if err == nil {
+		t.Fatal("expected verification to fail")
+	}
+	if errors.Is(err, limitErr) {
+		t.Fatalf("expected verification failure error, got signature limit error: %v", err)
+	}
+	if !errors.Is(err, ErrorVerificationFailed{}) {
+		t.Fatalf("VerificationFailed expected, got: %v", err)
+	}
+}
+
 func TestVerifyFailed(t *testing.T) {
 	t.Run("verification error", func(t *testing.T) {
 		policyDocument := dummyPolicyDocument()
