@@ -1,0 +1,4 @@
+# The OCI layout test data is content addressed: each blob is named by its
+# sha256. Line-ending conversion (core.autocrlf on Windows) would change the
+# bytes and break the tests that load it.
+internal/testdata/oci-layout/** -text
