@@ -14,6 +14,7 @@
 package dir
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -21,6 +22,10 @@ import (
 
 func mockUserPath() (string, error) {
 	return "/path/", nil
+}
+
+func mockUserPathError() (string, error) {
+	return "", errors.New("no home directory")
 }
 
 func setup() {
@@ -39,14 +44,13 @@ func Test_UserConfigDirPath(t *testing.T) {
 }
 
 func Test_NoHomeVariable(t *testing.T) {
-	t.Setenv("HOME", "")
-	t.Setenv("XDG_CONFIG_HOME", "")
-	t.Setenv("XDG_CACHE_HOME", "")
-	// os.UserConfigDir and os.UserCacheDir read these on Windows.
-	t.Setenv("AppData", "")
-	t.Setenv("LocalAppData", "")
+	userConfigDir = mockUserPathError
+	userCacheDir = mockUserPathError
+	t.Cleanup(func() {
+		userConfigDir = os.UserConfigDir
+		userCacheDir = os.UserCacheDir
+	})
 	setup()
-	userConfigDir = os.UserConfigDir
 	got := userConfigDirPath()
 	if got != ".notation" {
 		t.Fatalf(`userConfigDirPath() = %q, want ".notation"`, got)
