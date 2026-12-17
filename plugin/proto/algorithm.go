@@ -64,7 +64,20 @@ func EncodeKeySpec(k signature.KeySpec) (plugin.KeySpec, error) {
 			return plugin.KeySpecRSA4096, nil
 		}
 	}
-	return "", fmt.Errorf("invalid KeySpec %q", k)
+	return "", unsupportedKeySpecError(k)
+}
+
+func unsupportedKeySpecError(k signature.KeySpec) error {
+	var keyType string
+	switch k.Type {
+	case signature.KeyTypeRSA:
+		keyType = "RSA"
+	case signature.KeyTypeEC:
+		keyType = "EC"
+	default:
+		keyType = fmt.Sprintf("%d", k.Type)
+	}
+	return fmt.Errorf("unsupported key specification: type=%s, size=%d bits", keyType, k.Size)
 }
 
 // DecodeKeySpec parses keySpec name to a signature.keySpec type.
@@ -135,7 +148,7 @@ func HashAlgorithmFromKeySpec(k signature.KeySpec) (plugin.HashAlgorithm, error)
 			return plugin.HashAlgorithmSHA512, nil
 		}
 	}
-	return "", fmt.Errorf("invalid KeySpec %q", k)
+	return "", unsupportedKeySpecError(k)
 }
 
 // SignatureAlgorithm is the type of signature algorithm
@@ -176,7 +189,7 @@ func EncodeSigningAlgorithm(alg signature.Algorithm) (plugin.SignatureAlgorithm,
 	case signature.AlgorithmPS512:
 		return plugin.SignatureAlgorithmRSASSA_PSS_SHA512, nil
 	}
-	return "", fmt.Errorf("invalid algorithm %q", alg)
+	return "", fmt.Errorf("unsupported signing algorithm: %d", alg)
 }
 
 // DecodeSigningAlgorithm parses the signing algorithm name from a given string.
