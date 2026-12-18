@@ -960,7 +960,7 @@ func verifyX509TrustedIdentities(policyName string, trustedIdentities []string, 
 	leafCert := certs[0] // trusted identities only supported on the leaf cert
 
 	// parse the certificate subject following rfc 4514 DN syntax
-	leafCertDN, err := pkix.ParseDistinguishedName(leafCert.Subject.String())
+	leafCertDN, err := pkix.ParseDistinguishedName(pkix.EscapeRawNUL(leafCert.Subject.String()))
 	if err != nil {
 		return fmt.Errorf("error while parsing the certificate subject from the digital signature. error : %q", err)
 	}

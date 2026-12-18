@@ -15,9 +15,15 @@ package pkix
 
 import (
 	"fmt"
+	"strings"
 
 	ldapv3 "github.com/go-ldap/ldap/v3"
 )
+
+// EscapeRawNUL replaces raw NUL bytes in a Go-formatted DN with RFC 4514 escapes.
+func EscapeRawNUL(name string) string {
+	return strings.ReplaceAll(name, "\x00", `\00`)
+}
 
 // ParseDistinguishedName parses a DN name and validates Notary Project rules
 func ParseDistinguishedName(name string) (map[string]string, error) {
