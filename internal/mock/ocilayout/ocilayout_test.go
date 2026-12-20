@@ -105,8 +105,11 @@ func TestTestdataIntegrity(t *testing.T) {
 		t.Fatal(err)
 	}
 	if t.Failed() {
-		t.Log("to repair, run from the repository root: " +
-			"git rm -r -q --cached internal/testdata/oci-layout && " +
-			"git checkout HEAD -- internal/testdata/oci-layout")
+		// git restore alone skips files whose index entry still looks
+		// current, so the entries are dropped first.
+		t.Log("to repair, run these from the repository root " +
+			"(this overwrites local changes to the test data):\n" +
+			"git rm -r -q --cached internal/testdata/oci-layout\n" +
+			"git restore --source=HEAD --staged --worktree -- internal/testdata/oci-layout")
 	}
 }
