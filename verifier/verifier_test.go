@@ -1296,6 +1296,26 @@ func TestVerifyX509TrustedIdentities(t *testing.T) {
 	}
 }
 
+func TestVerifyX509TrustedIdentitiesNUL(t *testing.T) {
+	cert := &x509.Certificate{Subject: pkix.Name{
+		Country:      []string{"US"},
+		Province:     []string{"WA"},
+		Organization: []string{"Acme\\\x00Corp"},
+	}}
+	for _, tt := range []struct {
+		identity string
+		wantErr  bool
+	}{
+		{`x509.subject:C=US,ST=WA,O=Acme\\\00Corp`, false},
+		{`x509.subject:C=US,ST=WA,O=Acme\\Corp`, true},
+	} {
+		err := verifyX509TrustedIdentities("test", []string{tt.identity}, []*x509.Certificate{cert})
+		if (err != nil) != tt.wantErr {
+			t.Errorf("identity %q: error = %v, wantErr %v", tt.identity, err, tt.wantErr)
+		}
+	}
+}
+
 func TestVerifyUserMetadata(t *testing.T) {
 	policyDocument := dummyOCIPolicyDocument()
 	policyDocument.TrustPolicies[0].SignatureVerification.VerificationLevel = trustpolicy.LevelAudit.Name
