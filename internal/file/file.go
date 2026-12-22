@@ -35,9 +35,14 @@ var ErrNotRegularFile = errors.New("not regular file")
 // ErrNotDirectory is returned when the path is not a directory.
 var ErrNotDirectory = errors.New("not directory")
 
+var validFileNameRegexp = regexp.MustCompile(`^[a-zA-Z0-9_.-]+$`)
+
 // IsValidFileName checks if a file name is cross-platform compatible
 func IsValidFileName(fileName string) bool {
-	return regexp.MustCompile(`^[a-zA-Z0-9_.-]+$`).MatchString(fileName)
+	if fileName == "." || fileName == ".." {
+		return false
+	}
+	return validFileNameRegexp.MatchString(fileName)
 }
 
 // CopyToDir copies the src file to dst dir. All parent directories are created
