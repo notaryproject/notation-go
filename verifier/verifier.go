@@ -329,7 +329,7 @@ func (v *verifier) VerifyBlob(ctx context.Context, descGenFunc notation.BlobDesc
 		outcome.Error = errors.New("integrity check failed. signature does not match the given blob")
 	}
 
-	if len(opts.UserMetadata) > 0 {
+	if outcome.Error == nil && len(opts.UserMetadata) > 0 {
 		err := verifyUserMetadata(logger, payload, opts.UserMetadata)
 		if err != nil {
 			outcome.Error = err
@@ -394,7 +394,7 @@ func (v *verifier) Verify(ctx context.Context, desc ocispec.Descriptor, signatur
 		outcome.Error = errors.New("content descriptor mismatch")
 	}
 
-	if len(opts.UserMetadata) > 0 {
+	if outcome.Error == nil && len(opts.UserMetadata) > 0 {
 		err := verifyUserMetadata(logger, payload, opts.UserMetadata)
 		if err != nil {
 			outcome.Error = err
