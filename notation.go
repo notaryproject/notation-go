@@ -541,7 +541,8 @@ func Verify(ctx context.Context, verifier Verifier, repo registry.Repository, ve
 		// process signatures
 		for _, sigManifestDesc := range signatureManifests {
 			if numOfSignatureProcessed >= verifyOpts.MaxSignatureAttempts {
-				break
+				// there are more signatures than the configured limit
+				return errExceededMaxVerificationLimit
 			}
 			numOfSignatureProcessed++
 			logger.Infof("Processing signature with manifest mediaType: %v and digest: %v", sigManifestDesc.MediaType, sigManifestDesc.Digest)
@@ -576,9 +577,6 @@ func Verify(ctx context.Context, verifier Verifier, repo registry.Repository, ve
 
 			// early break on success
 			return errDoneVerification
-		}
-		if numOfSignatureProcessed >= verifyOpts.MaxSignatureAttempts {
-			return errExceededMaxVerificationLimit
 		}
 		return nil
 	})
