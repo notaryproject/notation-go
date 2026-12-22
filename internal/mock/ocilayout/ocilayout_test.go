@@ -14,9 +14,15 @@
 package ocilayout
 
 import (
+	"bytes"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
+
+	"github.com/opencontainers/go-digest"
 )
 
 func TestCopy(t *testing.T) {
@@ -61,4 +67,49 @@ func TestCopy(t *testing.T) {
 			t.Errorf("expected nil, got %v", err)
 		}
 	})
+}
+
+// TestTestdataIntegrity catches OCI layout test data that line-ending
+// conversion has rewritten. The -text rule in .gitattributes only applies to
+// new checkouts, so a clone made earlier with core.autocrlf can still have
+// converted files.
+func TestTestdataIntegrity(t *testing.T) {
+	const root = "../../testdata/oci-layout"
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		content, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		name := strings.TrimPrefix(filepath.ToSlash(path), root+"/")
+		if blob, ok := strings.CutPrefix(name, "blobs/"); ok {
+			// Blobs can be binary and legitimately contain CR bytes, so
+			// check them by digest instead of by line endings.
+			alg, encoded, _ := strings.Cut(blob, "/")
+			want := digest.NewDigestFromEncoded(digest.Algorithm(alg), encoded)
+			if err := want.Validate(); err != nil {
+				t.Errorf("%s: invalid blob path: %v", name, err)
+			} else if got := want.Algorithm().FromBytes(content); got != want {
+				t.Errorf("%s: content digest is %s", name, got)
+			}
+			return nil
+		}
+		if bytes.Contains(content, []byte("\r\n")) {
+			t.Errorf("%s: has CRLF line endings", name)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if t.Failed() {
+		// git restore alone skips files whose index entry still looks
+		// current, so the entries are dropped first.
+		t.Log("to repair, run these from the repository root " +
+			"(this overwrites local changes to the test data):\n" +
+			"git rm -r -q --cached internal/testdata/oci-layout\n" +
+			"git restore --source=HEAD --staged --worktree -- internal/testdata/oci-layout")
+	}
 }

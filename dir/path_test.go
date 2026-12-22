@@ -14,6 +14,7 @@
 package dir
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -21,6 +22,10 @@ import (
 
 func mockUserPath() (string, error) {
 	return "/path/", nil
+}
+
+func mockUserPathError() (string, error) {
+	return "", errors.New("no home directory")
 }
 
 func setup() {
@@ -33,17 +38,19 @@ func Test_UserConfigDirPath(t *testing.T) {
 	userConfigDir = mockUserPath
 	setup()
 	got := userConfigDirPath()
-	if got != "/path/notation" {
-		t.Fatalf(`UserConfigDirPath() = %q, want "/path/notation"`, got)
+	if want := filepath.FromSlash("/path/notation"); got != want {
+		t.Fatalf(`UserConfigDirPath() = %q, want %q`, got, want)
 	}
 }
 
 func Test_NoHomeVariable(t *testing.T) {
-	t.Setenv("HOME", "")
-	t.Setenv("XDG_CONFIG_HOME", "")
-	t.Setenv("XDG_CACHE_HOME", "")
+	userConfigDir = mockUserPathError
+	userCacheDir = mockUserPathError
+	t.Cleanup(func() {
+		userConfigDir = os.UserConfigDir
+		userCacheDir = os.UserCacheDir
+	})
 	setup()
-	userConfigDir = os.UserConfigDir
 	got := userConfigDirPath()
 	if got != ".notation" {
 		t.Fatalf(`userConfigDirPath() = %q, want ".notation"`, got)
@@ -59,8 +66,8 @@ func Test_UserLibexecDirPath(t *testing.T) {
 	userConfigDir = mockUserPath
 	setup()
 	got := userLibexecDirPath()
-	if got != "/path/notation" {
-		t.Fatalf(`UserConfigDirPath() = %q, want "/path/notation"`, got)
+	if want := filepath.FromSlash("/path/notation"); got != want {
+		t.Fatalf(`UserConfigDirPath() = %q, want %q`, got, want)
 	}
 }
 
@@ -68,8 +75,8 @@ func Test_UserCacheDirPath(t *testing.T) {
 	userCacheDir = mockUserPath
 	setup()
 	got := userCacheDirPath()
-	if got != "/path/notation" {
-		t.Fatalf(`UserCacheDirPath() = %q, want "/path/notation"`, got)
+	if want := filepath.FromSlash("/path/notation"); got != want {
+		t.Fatalf(`UserCacheDirPath() = %q, want %q`, got, want)
 	}
 }
 
