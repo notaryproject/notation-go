@@ -212,3 +212,20 @@ func validFileContent(t *testing.T, filename string, content []byte) {
 		t.Fatal("file content is not correct")
 	}
 }
+
+func TestIsValidFileName(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		want bool
+	}{
+		{"valid-store_1.0", true},
+		{"", false},
+		{".", false},
+		{"..", false},
+		{"a/b", false},
+	} {
+		if got := IsValidFileName(tc.name); got != tc.want {
+			t.Errorf("IsValidFileName(%q) = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
