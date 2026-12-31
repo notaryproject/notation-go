@@ -28,6 +28,7 @@ func EscapeRawNUL(name string) string {
 // ParseDistinguishedName parses a DN name and validates Notary Project rules
 func ParseDistinguishedName(name string) (map[string]string, error) {
 	attrKeyValue := make(map[string]string)
+	seen := make(map[string]bool)
 	dn, err := ldapv3.ParseDN(name)
 	if err != nil {
 		return nil, fmt.Errorf("parsing distinguished name (DN) %q failed with err: %v. A valid DN must contain 'C', 'ST' or 'S', and 'O' RDN attributes at a minimum, and follow RFC 4514 standard", name, err)
@@ -43,11 +44,13 @@ func ParseDistinguishedName(name string) (map[string]string, error) {
 			if attribute.Type == "S" {
 				attribute.Type = "ST"
 			}
-			if attrKeyValue[attribute.Type] == "" {
-				attrKeyValue[attribute.Type] = attribute.Value
-			} else {
+			// An attribute is a duplicate as soon as its type is seen a second
+			// time, even when the first value is the empty string.
+			if seen[attribute.Type] {
 				return nil, fmt.Errorf("distinguished name (DN) %q has duplicate RDN attribute for %q, DN can only have unique RDN attributes", name, attribute.Type)
 			}
+			seen[attribute.Type] = true
+			attrKeyValue[attribute.Type] = attribute.Value
 		}
 	}
 

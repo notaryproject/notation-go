@@ -165,6 +165,16 @@ func TestParseDistinguishedName(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name:    "duplicate RDN attribute with empty first value",
+			input:   "C=US,ST=California,O=Notary Project,CN=,CN=Notary",
+			wantErr: true,
+		},
+		{
+			name:    "duplicate S and ST with empty S value",
+			input:   "C=US,S=,ST=California,O=Notary Project",
+			wantErr: true,
+		},
+		{
 			name:    "literal =# in attribute value",
 			input:   "C=US,ST=California,O=Notary Project=#",
 			wantErr: false,
