@@ -160,6 +160,47 @@ func TestSignSuccessWithUserMetadata(t *testing.T) {
 	}
 }
 
+func TestSignLocalContentWithUserMetadata(t *testing.T) {
+	ociLayoutTestDataPath, err := filepath.Abs(filepath.Join("internal", "testdata", "oci-layout"))
+	if err != nil {
+		t.Fatalf("failed to get oci layout path: %v", err)
+	}
+	newOCILayoutPath := t.TempDir()
+	if err := ocilayout.Copy(ociLayoutTestDataPath, newOCILayoutPath, "v2"); err != nil {
+		t.Fatalf("failed to create temp oci layout: %v", err)
+	}
+	repo, err := registry.NewOCIRepository(newOCILayoutPath, registry.RepositoryOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := SignOptions{}
+	opts.ArtifactReference = "v2"
+	opts.UserMetadata = expectedMetadata
+	opts.SignatureMediaType = jws.MediaTypeEnvelope
+
+	artifactDesc, _, err := SignOCI(context.Background(), &verifyMetadataSigner{}, repo, opts)
+	if err != nil {
+		t.Fatalf("SignOCI failed with error: %v", err)
+	}
+	if _, ok := artifactDesc.Annotations["foo"]; ok {
+		t.Fatalf("user metadata was added to the artifact descriptor: %v", artifactDesc.Annotations)
+	}
+
+	indexJSON, err := os.ReadFile(filepath.Join(newOCILayoutPath, "index.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var index ocispec.Index
+	if err := json.Unmarshal(indexJSON, &index); err != nil {
+		t.Fatal(err)
+	}
+	for _, desc := range index.Manifests {
+		if _, ok := desc.Annotations["foo"]; ok {
+			t.Fatalf("user metadata was saved to index.json: %v", desc.Annotations)
+		}
+	}
+}
+
 func TestSignWithDanglingReferrersIndex(t *testing.T) {
 	repo := mock.NewRepository()
 	repo.PushSignatureError = &remote.ReferrersError{

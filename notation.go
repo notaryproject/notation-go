@@ -24,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"mime"
 	"strings"
 	"time"
@@ -265,8 +266,10 @@ func validateSignArguments(signer any, signOpts SignerSignOptions) error {
 
 func addUserMetadataToDescriptor(ctx context.Context, desc ocispec.Descriptor, userMetadata map[string]string) (ocispec.Descriptor, error) {
 	logger := log.GetLogger(ctx)
-	if desc.Annotations == nil && len(userMetadata) > 0 {
-		desc.Annotations = map[string]string{}
+	if len(userMetadata) > 0 {
+		annotations := make(map[string]string, len(desc.Annotations)+len(userMetadata))
+		maps.Copy(annotations, desc.Annotations)
+		desc.Annotations = annotations
 	}
 	for k, v := range userMetadata {
 		logger.Debugf("Adding metadata %v=%v to annotations", k, v)
